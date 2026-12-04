@@ -1,0 +1,9 @@
+# Run from the repository root: doxygen Doxyfile
+PROJECT_NAME       = Orbit
+OUTPUT_DIRECTORY   = build/doxygen
+INPUT              = include/orbital_elements.hpp
+EXTRACT_ALL        = YES
+GENERATE_HTML      = NO
+GENERATE_LATEX     = NO
+GENERATE_XML       = YES
+QUIET              = YES
