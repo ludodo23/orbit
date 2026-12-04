@@ -1,12 +1,6 @@
-# Orbit
+<img src="assets/wordmark.png" alt="Orbit wordmark">
 
 Orbit is a header-only C++17 library for converting between orbital element sets and Cartesian state vectors.
-
-| Asset | Preview |
-| --- | --- |
-| [Logo](assets/logo.png) | <img src="assets/logo.png" alt="Orbit logo" width="96"> |
-| [Wordmark](assets/wordmark.png) | <img src="assets/wordmark.png" alt="Orbit wordmark" width="180"> |
-| [Icon](assets/icon.png) | <img src="assets/icon.png" alt="Orbit icon" width="48"> |
 
 ## Usage
 
