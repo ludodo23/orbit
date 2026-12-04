@@ -10,7 +10,7 @@ from conan.tools.build import check_min_cppstd
 class OrbitConan(ConanFile):
     name = "orbit"
     settings = "os", "arch", "compiler", "build_type"
-    exports_sources = "include/*", "tests/*"
+    exports_sources = "CMakeLists.txt", "VERSION", "include/*", "tests/*"
     no_copy_source = True
     package_type = "header-library"
 
