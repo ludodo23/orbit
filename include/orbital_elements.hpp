@@ -1,4 +1,5 @@
 #pragma once
+#include <stdexcept>
 
 
 /*  
@@ -437,12 +438,40 @@ template<typename T>
 /// Cartesian  →  MEE  (direct, via perifocal decomposition)
 template<typename T>
 [[nodiscard]] MEE<T> cart_to_mee(const Cart<T>& cart, T mu) {
-    return coe_to_mee(cart_to_coe(cart, mu));
+    const T x=cart.x, y=cart.y, z=cart.z;
+    const T vx=cart.vx, vy=cart.vy, vz=cart.vz;
+    const T radius=std::hypot(x,y,z);
+    const T hx=y*vz-z*vy, hy=z*vx-x*vz, hz=x*vy-y*vx;
+    const T H=std::hypot(hx,hy,hz);
+    if (!(mu>T(0)) || !std::isfinite(mu) || !(radius>T(0)) ||
+        !std::isfinite(radius) || !(H>T(0)) || !std::isfinite(H))
+        throw std::invalid_argument("Invalid Cartesian state for MEE");
+    const T denom=T(1)+hz/H;
+    if (!(denom>T(0))) throw std::domain_error("Retrograde equatorial MEE singularity");
+    const T h=-hy/H/denom, k=hx/H/denom;
+    const T d=T(1)+h*h+k*k;
+    const T fx=(T(1)+h*h-k*k)/d, fy=T(2)*h*k/d, fz=-T(2)*k/d;
+    const T gx=fy, gy=(T(1)-h*h+k*k)/d, gz=T(2)*h/d;
+    const T L=wrap_0_2pi(std::atan2(x*gx+y*gy+z*gz,x*fx+y*fy+z*fz));
+    const T ex=(vy*hz-vz*hy)/mu-x/radius;
+    const T ey=(vz*hx-vx*hz)/mu-y/radius;
+    const T ez=(vx*hy-vy*hx)/mu-z/radius;
+    return {H*H/mu, ex*fx+ey*fy+ez*fz, ex*gx+ey*gy+ez*gz,h,k,L};
 }
 
 template<typename T>
 [[nodiscard]] Cart<T> mee_to_cart(const MEE<T>& mee, T mu) {
-    return coe_to_cart(mee_to_coe(mee), mu);
+    const T h=mee.h,k=mee.k,c=std::cos(mee.L),s=std::sin(mee.L);
+    const T d=T(1)+h*h+k*k, w=T(1)+mee.f*c+mee.g*s;
+    if (!(mu>T(0)) || !(mee.p>T(0)) || !(w>T(0)) ||
+        !std::isfinite(mu) || !std::isfinite(mee.p) || !std::isfinite(d) || !std::isfinite(w))
+        throw std::invalid_argument("Invalid MEE state");
+    const T fx=(T(1)+h*h-k*k)/d, fy=T(2)*h*k/d, fz=-T(2)*k/d;
+    const T gx=fy, gy=(T(1)-h*h+k*k)/d, gz=T(2)*h/d;
+    const T r=mee.p/w, v=std::sqrt(mu/mee.p);
+    const T a=-(s+mee.g), b=c+mee.f;
+    return {r*(c*fx+s*gx),r*(c*fy+s*gy),r*(c*fz+s*gz),
+            v*(a*fx+b*gx),v*(a*fy+b*gy),v*(a*fz+b*gz)};
 }
 
 // ============================================================================
