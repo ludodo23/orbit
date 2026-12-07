@@ -496,3 +496,14 @@ TEST_CASE("wrap_neg_pi_pi maps to half-open interval starting at minus pi", "[ut
     }
 }
 
+
+TEST_CASE("Safeguarded elliptic Kepler solver", "[kepler][regression]") {
+    for (double e : {0.0, 0.9, 0.999999}) {
+        for (double m : {0.0, 1e-8, 0.1, 3.0, 6.2}) {
+            const double E = mean_to_eccentric_anomaly(m, e);
+            CHECK(E - e * std::sin(E) == Approx(m).margin(1e-12));
+        }
+    }
+    CHECK_THROWS(mean_to_eccentric_anomaly(1.0, 1.0));
+    CHECK_THROWS(mean_to_eccentric_anomaly(0.1, 0.99, 1));
+}
