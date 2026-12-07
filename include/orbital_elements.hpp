@@ -121,14 +121,23 @@ template<typename T>
 [[nodiscard]] T mean_to_eccentric_anomaly(T M, T e,
                                            int max_iter = 100,
                                            T   tol      = T(1e-12)) {
+    if (!std::isfinite(M) || !std::isfinite(e) || e < T(0) || e >= T(1)
+        || !std::isfinite(tol) || tol <= T(0) || max_iter <= 0)
+        throw std::invalid_argument("Invalid elliptic Kepler solver input");
     M = wrap_0_2pi(M);
+    if (M == T(0) || e == T(0)) return M;
+    T lo = T(0), hi = TWO_PI<T>;
     T E = (e < T(0.8)) ? M : PI<T>;
     for (int i = 0; i < max_iter; ++i) {
-        T dE = (M - E + e * std::sin(E)) / (T(1) - e * std::cos(E));
-        E += dE;
-        if (std::abs(dE) < tol) break;
+        const T f = E - e * std::sin(E) - M;
+        if (f == T(0)) return E;
+        if (f > T(0)) hi = E; else lo = E;
+        if (hi - lo <= tol) return lo + (hi - lo) / T(2);
+        const T next = E - f / (T(1) - e * std::cos(E));
+        if (next == E) return E;
+        E = (next > lo && next < hi) ? next : lo + (hi - lo) / T(2);
     }
-    return wrap_0_2pi(E);
+    throw std::runtime_error("Elliptic Kepler solver did not converge");
 }
 
 /// Eccentric anomaly → true anomaly
