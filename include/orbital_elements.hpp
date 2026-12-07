@@ -347,17 +347,21 @@ template<typename T>
 
     const T E_mec = v_mag*v_mag / T(2) - mu / r_mag;
     const T a     = -mu / (T(2) * E_mec);
-    const T inc   = std::acos(std::clamp(hz / h_mag, T(-1), T(1)));
+    const T inc   = std::atan2(n_mag, hz);
+    const bool inclined = n_mag > T(1e-12) * h_mag;
+    const T direction = hz < T(0) ? T(-1) : T(1);
 
     // RAAN
-    T RAAN = (n_mag > T(1e-12)) ? std::acos(std::clamp(nx / n_mag, T(-1), T(1))) : T(0);
+    T RAAN = inclined ? std::acos(std::clamp(nx / n_mag, T(-1), T(1))) : T(0);
     if (ny < T(0)) RAAN = TWO_PI<T> - RAAN;
 
     // Argument of periapsis
     T omega = T(0);
-    if (n_mag > T(1e-12) && e > T(1e-12)) {
+    if (inclined && e > T(1e-12)) {
         omega = std::acos(std::clamp((nx*ex + ny*ey) / (n_mag * e), T(-1), T(1)));
         if (ez < T(0)) omega = TWO_PI<T> - omega;
+    } else if (e > T(1e-12)) {
+        omega = wrap_0_2pi(std::atan2(direction * ey, ex));
     }
 
     // True anomaly
@@ -367,9 +371,12 @@ template<typename T>
         if (rv < T(0)) nu = TWO_PI<T> - nu;
     } else {
         // Circular: use argument of latitude
-        if (n_mag > T(1e-12))
+        if (inclined) {
             nu = std::acos(std::clamp((nx*rx + ny*ry) / (n_mag * r_mag), T(-1), T(1)));
-        if (rz < T(0)) nu = TWO_PI<T> - nu;
+            if (rz < T(0)) nu = TWO_PI<T> - nu;
+        } else {
+            nu = wrap_0_2pi(std::atan2(direction * ry, rx));
+        }
     }
 
     return {a, e, inc, RAAN, omega, nu};
