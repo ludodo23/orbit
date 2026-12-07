@@ -496,3 +496,14 @@ TEST_CASE("wrap_neg_pi_pi maps to half-open interval starting at minus pi", "[ut
     }
 }
 
+
+TEST_CASE("Direct MEE conversion preserves circular equatorial longitude", "[mee][regression]") {
+    constexpr double mu=3.986004418e14;
+    const orb::Cart<double> c{0.,7000e3,0.,-std::sqrt(mu/7000e3),0.,0.};
+    const auto m=orb::cart_to_mee(c,mu);
+    const auto back=orb::mee_to_cart(m,mu);
+    CHECK(std::abs(back.x-c.x)<1e-6);
+    CHECK(std::abs(back.y-c.y)<1e-6);
+    CHECK(std::abs(back.vx-c.vx)<1e-8);
+    CHECK(std::abs(back.vy-c.vy)<1e-8);
+}
