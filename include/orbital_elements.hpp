@@ -1,4 +1,5 @@
 #pragma once
+#include <stdexcept>
 
 
 /*  
@@ -322,17 +323,23 @@ template<typename T>
 /// Cartesian state vector  →  Classical Keplerian
 template<typename T>
 [[nodiscard]] COE<T> cart_to_coe(const Cart<T>& cart, T mu) {
+    if (!std::isfinite(mu) || mu <= T(0))
+        throw std::invalid_argument("Gravitational parameter must be positive and finite");
     const T rx = cart.x,  ry = cart.y,  rz = cart.z;
     const T vx = cart.vx, vy = cart.vy, vz = cart.vz;
 
-    const T r_mag = std::sqrt(rx*rx + ry*ry + rz*rz);
-    const T v_mag = std::sqrt(vx*vx + vy*vy + vz*vz);
+    const T r_mag = std::hypot(rx, ry, rz);
+    const T v_mag = std::hypot(vx, vy, vz);
+    if (!std::isfinite(r_mag) || r_mag <= T(0) || !std::isfinite(v_mag))
+        throw std::invalid_argument("Invalid Cartesian state");
 
     // Angular momentum  h = r × v
     const T hx = ry*vz - rz*vy;
     const T hy = rz*vx - rx*vz;
     const T hz = rx*vy - ry*vx;
-    const T h_mag = std::sqrt(hx*hx + hy*hy + hz*hz);
+    const T h_mag = std::hypot(hx, hy, hz);
+    if (!std::isfinite(h_mag) || h_mag <= T(0))
+        throw std::invalid_argument("Degenerate Cartesian angular momentum");
 
     // Node vector  N = K × h
     const T nx = -hy, ny = hx; // nz = 0
