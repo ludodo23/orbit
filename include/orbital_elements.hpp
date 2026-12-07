@@ -508,11 +508,11 @@ template<typename T>
 [[nodiscard]] Poincare<T> coe_to_poincare(const COE<T>& coe, T mu) {
     const T Lval  = std::sqrt(mu * coe.a);
     const T Gval  = Lval * std::sqrt(T(1) - coe.e * coe.e);
-    const T Hval  = Gval * std::cos(coe.i);
     const T M     = true_to_mean_anomaly(coe.nu, coe.e);
     const T g_h   = coe.omega + coe.RAAN;    // g+h (Delaunay angles)
-    const T LmG   = Lval - Gval;
-    const T GmH   = Gval - Hval;
+    const T LmG   = Lval * coe.e * coe.e / (T(1) + std::sqrt(T(1) - coe.e * coe.e));
+    const T sh    = std::sin(coe.i / T(2));
+    const T GmH   = T(2) * Gval * sh * sh;
     return {
         wrap_0_2pi(M + g_h),                        // lambda = l+g+h
         Lval,
@@ -532,9 +532,9 @@ template<typename T>
     const T Wp    = poi.p   * poi.p;
     const T Wq    = poi.q   * poi.q;
     const T Gval  = Lval - (Wxi + Weta) / T(2);
-    const T Hval  = Gval  - (Wp + Wq)   / T(2);
-    const T e     = std::sqrt(std::max(T(0), T(1) - (Gval / Lval) * (Gval / Lval)));
-    const T i     = std::acos(std::clamp(Hval / Gval, T(-1), T(1)));
+    const T delta = (Wxi + Weta) / (T(2) * Lval);
+    const T e     = std::sqrt(std::max(T(0), delta * (T(2) - delta)));
+    const T i     = T(2) * std::asin(std::sqrt(std::clamp((Wp + Wq) / (T(4) * Gval), T(0), T(1))));
     const T g_h   = std::atan2(-poi.eta, poi.xi);   // atan2(-eta, xi) = g+h
     const T RAAN  = std::atan2(-poi.q,   poi.p);    // atan2(-q, p)    = h
     const T omega = wrap_0_2pi(g_h - RAAN);

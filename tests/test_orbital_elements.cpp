@@ -496,3 +496,11 @@ TEST_CASE("wrap_neg_pi_pi maps to half-open interval starting at minus pi", "[ut
     }
 }
 
+
+TEST_CASE("Poincare retains small eccentricity and inclination", "[poincare][regression]") {
+    const orb::COE<double> c{7000e3,1e-10,2e-10,0.3,0.4,0.5};
+    const auto p=orb::coe_to_poincare(c,3.986004418e14);
+    const auto b=orb::poincare_to_coe(p,3.986004418e14);
+    CHECK(std::abs(b.e/c.e-1.)<1e-10);
+    CHECK(std::abs(b.i/c.i-1.)<1e-10);
+}
