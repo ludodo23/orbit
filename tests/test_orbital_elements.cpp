@@ -496,3 +496,13 @@ TEST_CASE("wrap_neg_pi_pi maps to half-open interval starting at minus pi", "[ut
     }
 }
 
+
+TEST_CASE("Equatorial Cartesian round trips preserve longitude", "[coe][regression]") {
+    for (double inc : {0.0, PI<double>}) {
+        for (double e : {0.0, 0.2}) {
+            const COE<double> original{7000e3, e, inc, 0.0, 0.7, 1.2};
+            const auto cart = coe_to_cart(original, MU);
+            require_cart_eq(coe_to_cart(cart_to_coe(cart, MU), MU), cart);
+        }
+    }
+}
