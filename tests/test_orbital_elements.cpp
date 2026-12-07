@@ -496,3 +496,12 @@ TEST_CASE("wrap_neg_pi_pi maps to half-open interval starting at minus pi", "[ut
     }
 }
 
+
+TEST_CASE("Cartesian orbital conversion rejects degenerate states", "[coe][validation]") {
+    const orb::Cart<double> zero{0.,0.,0.,0.,0.,0.};
+    const orb::Cart<double> radial{7000e3,0.,0.,100.,0.,0.};
+    const orb::Cart<double> valid{7000e3,0.,0.,0.,7500.,0.};
+    CHECK_THROWS(orb::cart_to_coe(zero, 3.986004418e14));
+    CHECK_THROWS(orb::cart_to_coe(radial, 3.986004418e14));
+    CHECK_THROWS(orb::cart_to_coe(valid, 0.));
+}
