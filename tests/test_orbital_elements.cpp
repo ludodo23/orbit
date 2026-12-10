@@ -496,3 +496,20 @@ TEST_CASE("wrap_neg_pi_pi maps to half-open interval starting at minus pi", "[ut
     }
 }
 
+
+TEST_CASE("Classical singular orbit Cartesian round trips","[coe][singular]") {
+    for(double e:{0.,0.2})
+        for(double i:{0.,0.7,PI<double>})
+            for(double nu:{0.2,1.57,3.8,5.9}) {
+                COE<double> original{7e6,e,i,0.8,1.2,nu};
+                auto cart=coe_to_cart(original,MU);
+                require_cart_eq(coe_to_cart(cart_to_coe(cart,MU),MU),cart);
+            }
+}
+TEST_CASE("Classical conversion rejects invalid geometry","[coe][validation]") {
+    CHECK_THROWS(cart_to_coe(Cart<double>{0,0,0,1,0,0},MU));
+    CHECK_THROWS(cart_to_coe(Cart<double>{7e6,0,0,1,0,0},MU));
+    CHECK_THROWS(cart_to_coe(Cart<double>{7e6,0,0,0,7500,0},-MU));
+    CHECK_THROWS(coe_to_cart(COE<double>{7e6,-0.1,0,0,0,0},MU));
+    CHECK_THROWS(coe_to_cart(COE<double>{7e6,1.,0,0,0,0},MU));
+}
