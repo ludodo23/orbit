@@ -36,6 +36,7 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -286,7 +287,12 @@ template<typename T>
     const T a = coe.a, e = coe.e, i = coe.i;
     const T W = coe.RAAN, w = coe.omega, nu = coe.nu;
 
+    if(!std::isfinite(mu)||mu<=0||!std::isfinite(a)||!std::isfinite(e)||e<0||
+       !std::isfinite(i)||i<0||i>PI<T>||!std::isfinite(W)||!std::isfinite(w)||!std::isfinite(nu))
+        throw std::domain_error("Invalid classical orbital elements");
     const T p  = a * (T(1) - e * e);
+    if(!std::isfinite(p)||p<=0||T(1)+e*std::cos(nu)<=0)
+        throw std::domain_error("Invalid conic geometry");
     const T r  = p / (T(1) + e * std::cos(nu));
 
     // Perifocal frame
@@ -325,14 +331,19 @@ template<typename T>
     const T rx = cart.x,  ry = cart.y,  rz = cart.z;
     const T vx = cart.vx, vy = cart.vy, vz = cart.vz;
 
-    const T r_mag = std::sqrt(rx*rx + ry*ry + rz*rz);
-    const T v_mag = std::sqrt(vx*vx + vy*vy + vz*vz);
+    if(!std::isfinite(mu)||mu<=0||!std::isfinite(rx)||!std::isfinite(ry)||!std::isfinite(rz)||
+       !std::isfinite(vx)||!std::isfinite(vy)||!std::isfinite(vz))
+        throw std::domain_error("Invalid Cartesian state or mu");
+    const T r_mag = std::hypot(rx,ry,rz);
+    const T v_mag = std::hypot(vx,vy,vz);
+    if(r_mag<=0||!std::isfinite(r_mag)||!std::isfinite(v_mag)) throw std::domain_error("Invalid radius or speed");
 
     // Angular momentum  h = r × v
     const T hx = ry*vz - rz*vy;
     const T hy = rz*vx - rx*vz;
     const T hz = rx*vy - ry*vx;
-    const T h_mag = std::sqrt(hx*hx + hy*hy + hz*hz);
+    const T h_mag = std::hypot(hx,hy,hz);
+    if(h_mag<=0||!std::isfinite(h_mag)) throw std::domain_error("Degenerate angular momentum");
 
     // Node vector  N = K × h
     const T nx = -hy, ny = hx; // nz = 0
@@ -347,31 +358,30 @@ template<typename T>
 
     const T E_mec = v_mag*v_mag / T(2) - mu / r_mag;
     const T a     = -mu / (T(2) * E_mec);
-    const T inc   = std::acos(std::clamp(hz / h_mag, T(-1), T(1)));
-
-    // RAAN
-    T RAAN = (n_mag > T(1e-12)) ? std::acos(std::clamp(nx / n_mag, T(-1), T(1))) : T(0);
-    if (ny < T(0)) RAAN = TWO_PI<T> - RAAN;
-
-    // Argument of periapsis
-    T omega = T(0);
-    if (n_mag > T(1e-12) && e > T(1e-12)) {
-        omega = std::acos(std::clamp((nx*ex + ny*ey) / (n_mag * e), T(-1), T(1)));
-        if (ez < T(0)) omega = TWO_PI<T> - omega;
-    }
-
-    // True anomaly
-    T nu = T(0);
-    if (e > T(1e-12)) {
-        nu = std::acos(std::clamp((ex*rx + ey*ry + ez*rz) / (e * r_mag), T(-1), T(1)));
-        if (rv < T(0)) nu = TWO_PI<T> - nu;
+    if(!std::isfinite(a)||!std::isfinite(e)||a==0)
+        throw std::domain_error("Degenerate or parabolic classical orbit");
+    const T inc=std::atan2(n_mag,hz);
+    const T tol=T(32)*std::numeric_limits<T>::epsilon();
+    const bool inclined=n_mag/h_mag>tol;
+    const bool eccentric=e>tol;
+    const T direction=hz>=0?T(1):T(-1);
+    // Signed angle about the orbital normal, with normalized vectors.
+    auto angle=[&](T ax,T ay,T az,T bx,T by,T bz) {
+        T an=std::hypot(ax,ay,az),bn=std::hypot(bx,by,bz);
+        ax/=an;ay/=an;az/=an;bx/=bn;by/=bn;bz/=bn;
+        T sine=(hx/h_mag)*(ay*bz-az*by)+(hy/h_mag)*(az*bx-ax*bz)+(hz/h_mag)*(ax*by-ay*bx);
+        return wrap_0_2pi(std::atan2(sine,ax*bx+ay*by+az*bz));
+    };
+    T RAAN=inclined?wrap_0_2pi(std::atan2(ny,nx)):T(0);
+    T omega=0,nu=0;
+    if(eccentric) {
+        omega=inclined?angle(nx,ny,T(0),ex,ey,ez):
+                        wrap_0_2pi(std::atan2(direction*ey,ex));
+        nu=angle(ex,ey,ez,rx,ry,rz);
     } else {
-        // Circular: use argument of latitude
-        if (n_mag > T(1e-12))
-            nu = std::acos(std::clamp((nx*rx + ny*ry) / (n_mag * r_mag), T(-1), T(1)));
-        if (rz < T(0)) nu = TWO_PI<T> - nu;
+        nu=inclined?angle(nx,ny,T(0),rx,ry,rz):
+                     wrap_0_2pi(std::atan2(direction*ry,rx));
     }
-
     return {a, e, inc, RAAN, omega, nu};
 }
 
